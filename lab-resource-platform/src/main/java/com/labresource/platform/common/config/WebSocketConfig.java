@@ -1,9 +1,11 @@
+
 package com.labresource.platform.common.config;
 
 import com.labresource.platform.common.security.JwtService;
 import com.labresource.platform.user.entity.User;
 import com.labresource.platform.user.repository.UserRepository;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -31,16 +33,20 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final String frontendUrl;
 
     private static final Pattern NOTIFICATION_TOPIC =
             Pattern.compile("^/topic/notifications/(\\d+)$");
 
     public WebSocketConfig(
             JwtService jwtService,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            @Value("${app.frontend-url:http://localhost:5173}")
+            String frontendUrl) {
 
         this.jwtService = jwtService;
         this.userRepository = userRepository;
+        this.frontendUrl = frontendUrl;
     }
 
     @Override
@@ -51,8 +57,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
+
         registry.addEndpoint("/ws")
-                .setAllowedOrigins("http://localhost:5173");
+                .setAllowedOriginPatterns(
+                        frontendUrl,
+                        "http://localhost:5173",
+                        "https://*.vercel.app"
+                );
     }
 
     @Override
@@ -89,6 +100,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     }
 
                     String token = authorization.substring(7).trim();
+
                     String email = jwtService.extractEmail(token);
 
                     User user = userRepository.findByEmailWithRole(email)
@@ -137,6 +149,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     String destination = accessor.getDestination();
 
                     if (destination != null) {
+
                         Matcher matcher =
                                 NOTIFICATION_TOPIC.matcher(destination);
 
@@ -153,7 +166,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
                             if (!user.getId().equals(requestedUserId)) {
                                 throw new IllegalArgumentException(
-                                        "You cannot subscribe to another user's notifications");
+                                        "Cannot subscribe to another user's notifications");
                             }
                         }
                     }

@@ -10,13 +10,19 @@ const getList = (data) => {
 };
 
 const getUnread = (item) =>
-    item?.read === false || item?.isRead === false || item?.status === 'UNREAD';
+    item?.read === false ||
+    item?.isRead === false ||
+    item?.status === 'UNREAD';
 
-export default function NotificationBell({ unreadCount = 0, onUnreadCountChange }) {
+export default function NotificationBell({
+                                             unreadCount = 0,
+                                             onUnreadCountChange,
+                                         }) {
     const [open, setOpen] = useState(false);
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+
     const wrapperRef = useRef(null);
     const navigate = useNavigate();
 
@@ -25,17 +31,14 @@ export default function NotificationBell({ unreadCount = 0, onUnreadCountChange 
         setError('');
 
         try {
-            const response = await api.get('/notifications/latest', {
-                params: { limit: 5, size: 5, page: 0 },
-            });
-
-            const list = getList(response.data).slice(0, 5);
-            setItems(list);
+            const response = await api.get('/notifications/latest');
+            setItems(getList(response.data).slice(0, 5));
         } catch (err) {
             try {
                 const response = await api.get('/notifications', {
                     params: { page: 0, size: 5 },
                 });
+
                 setItems(getList(response.data).slice(0, 5));
             } catch {
                 setError('Notifications could not be loaded.');
@@ -48,48 +51,70 @@ export default function NotificationBell({ unreadCount = 0, onUnreadCountChange 
     const refreshCount = async () => {
         try {
             const response = await api.get('/notifications/unread-count');
-            const value = response.data?.unreadCount ?? response.data?.count ?? 0;
+            const value =
+                response.data?.unreadCount ??
+                response.data?.count ??
+                0;
+
             onUnreadCountChange?.(Number(value) || 0);
         } catch {
-            // Keep the last known unread count if the request fails.
+            // Keep the last known count.
         }
     };
 
     useEffect(() => {
-        if (open) loadLatest();
-    }, [open]);
+        if (open) {
+            loadLatest();
+        }
+    }, [open, unreadCount]);
 
     useEffect(() => {
         const handleOutside = (event) => {
-            if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
+            if (
+                wrapperRef.current &&
+                !wrapperRef.current.contains(event.target)
+            ) {
                 setOpen(false);
             }
         };
 
         document.addEventListener('mousedown', handleOutside);
-        return () => document.removeEventListener('mousedown', handleOutside);
+
+        return () => {
+            document.removeEventListener('mousedown', handleOutside);
+        };
     }, []);
 
     const markRead = async (item) => {
-        if (!getUnread(item)) return;
+        if (!getUnread(item)) return true;
 
         try {
             await api.patch(`/notifications/${item.id}/read`);
+
             setItems((current) =>
                 current.map((notification) =>
                     notification.id === item.id
-                        ? { ...notification, read: true, isRead: true }
+                        ? {
+                            ...notification,
+                            read: true,
+                            isRead: true,
+                        }
                         : notification
                 )
             );
+
             await refreshCount();
+            return true;
         } catch {
             setError('Could not mark notification as read.');
+            return false;
         }
     };
 
     const openNotification = async (item) => {
-        await markRead(item);
+        const success = await markRead(item);
+
+        if (!success) return;
 
         setOpen(false);
 
@@ -110,7 +135,12 @@ export default function NotificationBell({ unreadCount = 0, onUnreadCountChange 
         };
 
         const route = routes[type] || '/notifications';
-        navigate(id ? `${route}?referenceId=${encodeURIComponent(id)}` : route);
+
+        navigate(
+            id
+                ? `${route}?referenceId=${encodeURIComponent(id)}`
+                : route
+        );
     };
 
     const count = Number(unreadCount) || 0;
@@ -125,10 +155,11 @@ export default function NotificationBell({ unreadCount = 0, onUnreadCountChange 
                 onClick={() => setOpen((value) => !value)}
             >
                 <Bell size={20} />
+
                 {count > 0 && (
                     <span className="notification-badge">
-            {count > 99 ? '99+' : count}
-          </span>
+                        {count > 99 ? '99+' : count}
+                    </span>
                 )}
             </button>
 
@@ -139,19 +170,27 @@ export default function NotificationBell({ unreadCount = 0, onUnreadCountChange 
                             <strong>Notifications</strong>
                             <span>{count} unread</span>
                         </div>
+
                         <button
                             type="button"
                             className="notification-text-button"
-                            onClick={() => navigate('/notifications')}
+                            onClick={() => {
+                                setOpen(false);
+                                navigate('/notifications');
+                            }}
                         >
                             View all <ExternalLink size={14} />
                         </button>
                     </div>
 
                     {loading ? (
-                        <div className="notification-empty">Loading notifications...</div>
+                        <div className="notification-empty">
+                            Loading notifications...
+                        </div>
                     ) : error ? (
-                        <div className="notification-error">{error}</div>
+                        <div className="notification-error">
+                            {error}
+                        </div>
                     ) : items.length === 0 ? (
                         <div className="notification-empty">
                             <Bell size={25} />
@@ -169,15 +208,24 @@ export default function NotificationBell({ unreadCount = 0, onUnreadCountChange 
                                     onClick={() => openNotification(item)}
                                 >
                                     <span className="notification-item-dot" />
+
                                     <span className="notification-item-content">
-                    <strong>{item.title || 'Notification'}</strong>
-                    <span>{item.message || item.body || ''}</span>
-                    <small>
-                      {item.createdAt
-                          ? new Date(item.createdAt).toLocaleString()
-                          : ''}
-                    </small>
-                  </span>
+                                        <strong>
+                                            {item.title || 'Notification'}
+                                        </strong>
+
+                                        <span>
+                                            {item.message || item.body || ''}
+                                        </span>
+
+                                        <small>
+                                            {item.createdAt
+                                                ? new Date(
+                                                    item.createdAt
+                                                ).toLocaleString()
+                                                : ''}
+                                        </small>
+                                    </span>
                                 </button>
                             ))}
                         </div>

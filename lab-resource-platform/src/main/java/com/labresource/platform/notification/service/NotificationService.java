@@ -107,13 +107,11 @@ public class NotificationService {
         notification.setUserId(userId);
         notification.setTitle(title.trim());
         notification.setMessage(message.trim());
-
         notification.setType(
                 type == null || type.isBlank()
                         ? "GENERAL"
                         : type.trim().toUpperCase(Locale.ROOT)
         );
-
         notification.setReferenceType(referenceType);
         notification.setReferenceId(referenceId);
         notification.setIsRead(false);
@@ -158,7 +156,6 @@ public class NotificationService {
             notification.setReadAt(LocalDateTime.now());
 
             notificationRepository.save(notification);
-
             registerUnreadCountAfterCommit(userId);
         }
 
@@ -245,6 +242,13 @@ public class NotificationService {
         } catch (JsonProcessingException ex) {
             log.error(
                     "Could not serialize notification event {}",
+                    notificationId,
+                    ex
+            );
+        } catch (Exception ex) {
+            log.error(
+                    "Kafka unavailable while publishing notification {}. "
+                            + "Database notification remains saved.",
                     notificationId,
                     ex
             );

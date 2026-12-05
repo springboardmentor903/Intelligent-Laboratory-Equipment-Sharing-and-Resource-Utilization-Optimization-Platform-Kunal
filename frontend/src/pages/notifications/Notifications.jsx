@@ -27,18 +27,22 @@ const TYPE_OPTIONS = [
 
 function getReferencePath(item) {
     const ref = String(item.referenceType || '').toUpperCase();
+
     if (ref.includes('BOOKING') || ref === 'WAITLIST') return '/bookings';
     if (ref.includes('WORK_ORDER')) return '/work-orders';
     if (ref.includes('MAINTENANCE')) return '/maintenance-requests';
     if (ref.includes('CALIBRATION')) return '/calibration-overview';
     if (ref.includes('SHAR') || ref.includes('AGREEMENT')) return '/resource-sharing';
     if (ref.includes('RESOURCE') || ref.includes('EQUIPMENT')) return '/equipment';
+
     return '/notifications';
 }
 
 function formatDate(value) {
     if (!value) return 'Date unavailable';
+
     const date = new Date(value);
+
     return Number.isNaN(date.getTime())
         ? 'Date unavailable'
         : date.toLocaleString();
@@ -46,11 +50,13 @@ function formatDate(value) {
 
 function iconFor(type) {
     const value = String(type || '').toUpperCase();
+
     if (value.includes('BOOKING') || value.includes('WAITLIST')) return '📅';
     if (value.includes('CALIBRATION')) return '🧪';
     if (value.includes('WORK_ORDER') || value.includes('MAINTENANCE')) return '🛠️';
     if (value.includes('SHARING') || value.includes('AGREEMENT')) return '🤝';
     if (value.includes('IDLE') || value.includes('EXPIRED')) return '⚠️';
+
     return '🔔';
 }
 
@@ -68,7 +74,6 @@ export default function Notifications() {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
 
-    // Create notification form
     const [showCreate, setShowCreate] = useState(false);
     const [creating, setCreating] = useState(false);
     const [newTitle, setNewTitle] = useState('');
@@ -90,6 +95,7 @@ export default function Notifications() {
             });
 
             const data = response.data || {};
+
             setItems(Array.isArray(data.content) ? data.content : []);
             setTotalPages(Number(data.totalPages || 0));
             setTotalElements(Number(data.totalElements || 0));
@@ -98,7 +104,10 @@ export default function Notifications() {
                 err.response?.data?.message ||
                 'Unable to load notifications. Please try again.'
             );
+
             setItems([]);
+            setTotalPages(0);
+            setTotalElements(0);
         } finally {
             setLoading(false);
         }
@@ -137,7 +146,6 @@ export default function Notifications() {
             setNewMessage('');
             setNewType('GENERAL');
             setShowCreate(false);
-
             setType('');
             setUnreadOnly(false);
             setPage(0);
@@ -154,16 +162,34 @@ export default function Notifications() {
     };
 
     const markRead = async (item) => {
-        if (item.isRead) return;
+        if (item.isRead === true) return true;
 
         setBusyId(item.id);
         setError('');
 
         try {
             await api.patch(`/notifications/${item.id}/read`);
+
+            setItems((current) =>
+                current.map((notification) =>
+                    notification.id === item.id
+                        ? {
+                            ...notification,
+                            isRead: true,
+                        }
+                        : notification
+                )
+            );
+
             await load();
+            return true;
         } catch (err) {
-            setError(err.response?.data?.message || 'Unable to update notification.');
+            setError(
+                err.response?.data?.message ||
+                'Unable to update notification.'
+            );
+
+            return false;
         } finally {
             setBusyId(null);
         }
@@ -172,21 +198,35 @@ export default function Notifications() {
     const markAllRead = async () => {
         setBusyId('all');
         setError('');
+        setSuccess('');
 
         try {
-            await api.patch('/notifications/read-all');
+            const response = await api.patch('/notifications/read-all');
+            const updatedCount = Number(
+                response.data?.updatedCount || 0
+            );
+
             await load();
+
+            setSuccess(
+                updatedCount > 0
+                    ? `${updatedCount} notification(s) marked as read.`
+                    : 'All notifications are already read.'
+            );
         } catch (err) {
-            setError(err.response?.data?.message || 'Unable to mark all as read.');
+            setError(
+                err.response?.data?.message ||
+                'Unable to mark all as read.'
+            );
         } finally {
             setBusyId(null);
         }
     };
 
     const openItem = async (item) => {
-        if (!item.isRead) {
-            await markRead(item);
-        }
+        const success = await markRead(item);
+
+        if (!success) return;
 
         const target = getReferencePath(item);
 
@@ -200,12 +240,12 @@ export default function Notifications() {
 
     return (
         <div className="notification-page">
-
             <section className="notification-page-toolbar">
                 <div>
                     <div className="notification-page-kicker">
                         <Bell size={15} /> YOUR ACTIVITY
                     </div>
+
                     <h2>All notifications</h2>
                     <p>{totalElements} notifications in your account</p>
                 </div>
@@ -234,9 +274,10 @@ export default function Notifications() {
                     <button
                         className="notification-primary-button"
                         onClick={markAllRead}
-                        disabled={loading || busyId === 'all'}
+                        disabled={loading || busyId !== null}
                     >
-                        <CheckCheck size={16} /> Mark all read
+                        <CheckCheck size={16} />
+                        {busyId === 'all' ? 'Updating...' : 'Mark all read'}
                     </button>
                 </div>
             </section>
@@ -259,6 +300,7 @@ export default function Notifications() {
                     >
                         <label style={{ display: 'grid', gap: '7px' }}>
                             <strong>Notification title</strong>
+
                             <input
                                 type="text"
                                 value={newTitle}
@@ -277,6 +319,7 @@ export default function Notifications() {
 
                         <label style={{ display: 'grid', gap: '7px' }}>
                             <strong>Message</strong>
+
                             <textarea
                                 value={newMessage}
                                 onChange={e => setNewMessage(e.target.value)}
@@ -296,6 +339,7 @@ export default function Notifications() {
 
                         <label style={{ display: 'grid', gap: '7px' }}>
                             <strong>Notification type</strong>
+
                             <select
                                 value={newType}
                                 onChange={e => setNewType(e.target.value)}
@@ -329,11 +373,15 @@ export default function Notifications() {
             )}
 
             {error && (
-                <div className="notification-error-banner">{error}</div>
+                <div className="notification-error-banner">
+                    {error}
+                </div>
             )}
 
             {success && (
-                <div className="notification-success-banner">{success}</div>
+                <div className="notification-success-banner">
+                    {success}
+                </div>
             )}
 
             <section className="notification-filter-card">
@@ -344,13 +392,17 @@ export default function Notifications() {
 
                 <label className="notification-filter-control">
                     <span>Notification type</span>
+
                     <select
                         value={type}
                         onChange={e => applyFilters(setType, e.target.value)}
                     >
                         <option value="">All types</option>
+
                         {TYPE_OPTIONS.map(([value, label]) => (
-                            <option value={value} key={value}>{label}</option>
+                            <option value={value} key={value}>
+                                {label}
+                            </option>
                         ))}
                     </select>
                 </label>
@@ -359,7 +411,9 @@ export default function Notifications() {
                     <input
                         type="checkbox"
                         checked={unreadOnly}
-                        onChange={e => applyFilters(setUnreadOnly, e.target.checked)}
+                        onChange={e =>
+                            applyFilters(setUnreadOnly, e.target.checked)
+                        }
                     />
                     Unread only
                 </label>
@@ -374,7 +428,9 @@ export default function Notifications() {
                 ) : items.length ? (
                     items.map(item => (
                         <article
-                            className={`notification-row ${item.isRead ? 'is-read' : 'is-unread'}`}
+                            className={`notification-row ${
+                                item.isRead ? 'is-read' : 'is-unread'
+                            }`}
                             key={item.id}
                         >
                             <div
@@ -391,15 +447,20 @@ export default function Notifications() {
                             <div className="notification-row-content">
                                 <div className="notification-row-title">
                                     <strong>{item.title}</strong>
+
                                     {!item.isRead && (
-                                        <span className="notification-new-label">NEW</span>
+                                        <span className="notification-new-label">
+                                            NEW
+                                        </span>
                                     )}
                                 </div>
 
                                 <p>{item.message}</p>
 
                                 <div className="notification-row-meta">
-                                    <span>{String(item.type || 'GENERAL').replaceAll('_', ' ')}</span>
+                                    <span>
+                                        {String(item.type || 'GENERAL').replaceAll('_', ' ')}
+                                    </span>
                                     <span>·</span>
                                     <time>{formatDate(item.createdAt)}</time>
                                 </div>
@@ -420,6 +481,7 @@ export default function Notifications() {
                                 <button
                                     className="notification-open-button"
                                     onClick={() => openItem(item)}
+                                    disabled={busyId === item.id}
                                     title="Open related item"
                                 >
                                     <ExternalLink size={16} />
@@ -431,15 +493,17 @@ export default function Notifications() {
                     <div className="notification-state">
                         <ClipboardList size={30} />
                         <strong>No notifications found</strong>
-                        <span>Try changing your filters or create a test notification.</span>
+                        <span>
+                            Try changing your filters or create a test notification.
+                        </span>
                     </div>
                 )}
             </section>
 
             <div className="notification-pagination">
-        <span>
-          Page {totalPages === 0 ? 0 : page + 1} of {totalPages}
-        </span>
+                <span>
+                    Page {totalPages === 0 ? 0 : page + 1} of {totalPages}
+                </span>
 
                 <div>
                     <button

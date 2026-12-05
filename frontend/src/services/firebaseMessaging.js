@@ -17,13 +17,39 @@ const firebaseConfig = {
     appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-const firebaseApp = getApps().length
-    ? getApp()
-    : initializeApp(firebaseConfig);
+const requiredConfig = [
+    'apiKey',
+    'authDomain',
+    'projectId',
+    'messagingSenderId',
+    'appId',
+];
 
-let messagingPromise;
+const missingConfig = requiredConfig.filter(
+    (key) => !firebaseConfig[key]
+);
+
+const firebaseConfigured = missingConfig.length === 0;
+
+let firebaseApp = null;
+
+if (firebaseConfigured) {
+    firebaseApp = getApps().length
+        ? getApp()
+        : initializeApp(firebaseConfig);
+}
+
+let messagingPromise = null;
 
 async function getMessagingInstance() {
+    if (!firebaseConfigured || !firebaseApp) {
+        throw new Error(
+            `Firebase configuration missing: ${missingConfig
+                .map((key) => `VITE_FIREBASE_${key.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}`)
+                .join(', ')}`
+        );
+    }
+
     const supported = await isSupported();
 
     if (!supported) {
@@ -80,22 +106,28 @@ export async function enableWebPush({
         throw new Error('Please login before enabling push notifications.');
     }
 
+    if (!firebaseConfigured) {
+        throw new Error(
+            `Firebase is not configured. Missing: ${missingConfig.join(', ')}. Add the VITE_FIREBASE_* variables in Vercel.`
+        );
+    }
+
+    if (!vapidKey) {
+        throw new Error('Firebase VAPID key is missing.');
+    }
+
     if (!('Notification' in window)) {
         throw new Error('Browser notifications are not supported.');
     }
 
-    if (!vapidKey) {
-        throw new Error('Firebase VAPID key is missing in frontend .env.');
+    if (!('serviceWorker' in navigator)) {
+        throw new Error('Service workers are not supported in this browser.');
     }
 
     const permission = await Notification.requestPermission();
 
     if (permission !== 'granted') {
         throw new Error('Notification permission was not granted.');
-    }
-
-    if (!('serviceWorker' in navigator)) {
-        throw new Error('Service workers are not supported in this browser.');
     }
 
     const registration = await navigator.serviceWorker.register(
@@ -121,6 +153,15 @@ export async function enableWebPush({
 }
 
 export async function listenForForegroundMessages(callback) {
+    if (!firebaseConfigured) {
+        console.warn(
+            'Firebase foreground notifications disabled: configuration is incomplete.',
+            missingConfig
+        );
+
+        return () => {};
+    }
+
     try {
         const messaging = await getMessagingInstance();
 
@@ -138,6 +179,8 @@ export async function listenForForegroundMessages(callback) {
 }
 
 export async function disableWebPush({ authToken, apiBaseUrl }) {
+    if (!firebaseConfigured) return;
+
     try {
         const messaging = await getMessagingInstance();
 
@@ -166,7 +209,6 @@ export async function disableWebPush({ authToken, apiBaseUrl }) {
                     }
                 );
 
-                // 404 means the device is already absent for this user.
                 if (!response.ok && response.status !== 404) {
                     console.warn(
                         'Unable to remove push device from backend:',

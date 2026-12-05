@@ -4,20 +4,24 @@ import { Client } from '@stomp/stompjs';
 let notificationClient = null;
 
 function getWebSocketUrl() {
-    const apiBase =
-        import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+    const apiBase = (
+        import.meta.env.VITE_API_BASE_URL ||
+        'http://localhost:8080/api'
+    ).trim();
 
-    const root = apiBase.replace(/\/api\/?$/, '').replace(/\/$/, '');
+    const root = apiBase
+        .replace(/\/api\/?$/, '')
+        .replace(/\/+$/, '');
 
     if (root.startsWith('https://')) {
-        return `${root.replace('https://', 'wss://')}/ws`;
+        return root.replace(/^https:\/\//, 'wss://') + '/ws';
     }
 
     if (root.startsWith('http://')) {
-        return `${root.replace('http://', 'ws://')}/ws`;
+        return root.replace(/^http:\/\//, 'ws://') + '/ws';
     }
 
-    return `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws`;
+    throw new Error('Invalid VITE_API_BASE_URL configuration.');
 }
 
 export function connectNotificationSocket({
@@ -30,20 +34,23 @@ export function connectNotificationSocket({
     disconnectNotificationSocket();
 
     if (!token || !userId) {
-        throw new Error('Login token and user ID are required.');
+        onError?.('Login token or user ID is missing.');
+        return null;
     }
 
-    notificationClient = new Client({
+    const client = new Client({
         brokerURL: getWebSocketUrl(),
+
         connectHeaders: {
             Authorization: `Bearer ${token}`,
         },
+
         reconnectDelay: 5000,
         heartbeatIncoming: 10000,
         heartbeatOutgoing: 10000,
 
         onConnect: () => {
-            notificationClient.subscribe(
+            client.subscribe(
                 `/topic/notifications/${userId}`,
                 (message) => {
                     try {
@@ -51,12 +58,22 @@ export function connectNotificationSocket({
 
                         if (payload.type === 'UNREAD_COUNT_UPDATED') {
                             onUnreadCount?.(
-                                Number(payload.unreadCount ?? payload.count ?? 0)
+                                Number(
+                                    payload.unreadCount ??
+                                    payload.count ??
+                                    0
+                                )
                             );
                         }
                     } catch (error) {
-                        console.error('Invalid notification WebSocket message:', error);
+                        console.error(
+                            'Invalid notification message:',
+                            error
+                        );
                     }
+                },
+                {
+                    id: `notifications-${userId}`,
                 }
             );
 
@@ -64,21 +81,48 @@ export function connectNotificationSocket({
         },
 
         onStompError: (frame) => {
-            onError?.(frame.headers?.message || 'Notification WebSocket error.');
+            console.error(
+                'Notification STOMP error:',
+                frame.headers?.message,
+                frame.body
+            );
+
+            onError?.(
+                frame.headers?.message ||
+                'Notification STOMP connection failed.'
+            );
         },
 
         onWebSocketError: (error) => {
-            onError?.(error);
+            console.error('Notification WebSocket error:', error);
+            onError?.('Notification WebSocket connection failed.');
+        },
+
+        onWebSocketClose: (event) => {
+            console.warn(
+                'Notification WebSocket closed:',
+                event.code,
+                event.reason
+            );
         },
     });
 
-    notificationClient.activate();
-    return notificationClient;
+    notificationClient = client;
+    client.activate();
+
+    return client;
 }
 
 export function disconnectNotificationSocket() {
     if (notificationClient) {
-        notificationClient.deactivate();
+        const client = notificationClient;
         notificationClient = null;
+
+        client.deactivate().catch((error) => {
+            console.error(
+                'Notification socket disconnect failed:',
+                error
+            );
+        });
     }
 }

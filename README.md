@@ -1,10 +1,12 @@
+
 # Intelligent Laboratory Equipment Sharing and Resource Utilization Optimization Platform
 
 A centralized web-based platform designed to manage laboratory equipment, simplify resource booking, improve equipment utilization, and support efficient laboratory resource management.
 
 **Developed by:** Kunal Choudhary  
 **Program:** Infosys Springboard Internship  
-**Project Type:** Full Stack Web Application
+**Project Type:** Full Stack Web Application  
+**Project Status:** All 4 Development Milestones Completed
 
 ---
 
@@ -40,7 +42,7 @@ The platform aims to reduce manual work, improve equipment utilization, prevent 
 | HTTP Client | Axios |
 | Icons | Lucide React |
 | Build Tool | Vite |
-| Backend | Java, Spring Boot |
+| Backend | Java 17, Spring Boot |
 | Backend Framework | Spring MVC |
 | ORM | Hibernate |
 | Data Access | Spring Data JPA |
@@ -50,49 +52,60 @@ The platform aims to reduce manual work, improve equipment utilization, prevent 
 | Build Tool | Maven |
 | API Testing | Postman |
 | Version Control | Git and GitHub |
+| Frontend Deployment | Vercel |
+| Backend Deployment | Render |
 
-Additional integrations include or may require separate configuration for Redis, Elasticsearch, Apache Kafka, AWS S3, Firebase, and email/SMS services.
+Additional integrations include Redis, Elasticsearch, Apache Kafka, AWS S3, Firebase, and email/SMS services, subject to configuration.
 
-## 4. System Architecture
+## 4. Live Project Links
+
+| Service | Link |
+|---|---|
+| Live Frontend | https://lab-resource-hub.vercel.app |
+| Backend API | https://lab-resource-backendd.onrender.com/api |
+| Backend Health Check | https://lab-resource-backendd.onrender.com/actuator/health |
+| GitHub Repository | https://github.com/springboardmentor903/Intelligent-Laboratory-Equipment-Sharing-and-Resource-Utilization-Optimization-Platform-Kunal |
+
+## 5. System Architecture
 
 The application follows a client-server architecture.
 
 ```text
-              USER
-                |
-                v
-       +-------------------+
-       |   React Frontend  |
-       |                   |
-       | Pages & Components|
-       | Authentication    |
-       | Dashboards        |
-       +---------+---------+
-                 |
-                 | HTTP / REST APIs
-                 | Axios
-                 v
-       +-------------------+
-       | Spring Boot API   |
-       |                   |
-       | REST Controllers  |
-       | Service Layer     |
-       | Repository Layer  |
-       | Spring Security   |
-       +---------+---------+
-                 |
-                 | JPA / Hibernate
-                 v
-       +-------------------+
-       |   PostgreSQL      |
-       |                   |
-       | Users             |
-       | Resources         |
-       | Bookings          |
-       | Maintenance       |
-       | Billing           |
-       | Notifications     |
-       +-------------------+
+                 USER
+                   |
+                   v
+        +----------------------+
+        |    React Frontend    |
+        |                      |
+        | Pages & Components   |
+        | Authentication       |
+        | Dashboards           |
+        +----------+-----------+
+                   |
+                   | HTTP / REST APIs
+                   | WebSocket
+                   v
+        +----------------------+
+        |   Spring Boot API    |
+        |                      |
+        | REST Controllers     |
+        | Service Layer        |
+        | Repository Layer     |
+        | Spring Security      |
+        +----------+-----------+
+                   |
+                   | JPA / Hibernate
+                   v
+        +----------------------+
+        |     PostgreSQL       |
+        |                      |
+        | Users                |
+        | Resources            |
+        | Bookings             |
+        | Maintenance          |
+        | Billing              |
+        | Notifications        |
+        +----------------------+
 ```
 
 ### Architecture Description
@@ -104,35 +117,37 @@ The application follows a client-server architecture.
 5. **Repository Layer:** Uses Spring Data JPA to access data.
 6. **Database Layer:** PostgreSQL stores application information.
 
-## 5. Main Modules and Features
+## 6. Main Modules and Features
 
-### 5.1 User and Authentication Management
+### 6.1 User and Authentication Management
 - User registration and login.
 - Profile management.
 - JWT-based authentication.
 - Role-based access control.
 - Google OAuth2 integration.
+- Forgot password and password reset functionality.
 
-### 5.2 Institution and Department Management
+### 6.2 Institution and Department Management
 - Institution information management.
 - Department creation and management.
 - Institution working-hours configuration.
 - Institution-level resource administration.
 
-### 5.3 Equipment and Resource Management
+### 6.3 Equipment and Resource Management
 - Laboratory equipment management.
 - Resource availability information.
 - Equipment lifecycle information.
 - Resource search and management.
 
-### 5.4 Booking Management
+### 6.4 Booking Management
 - Equipment booking requests.
 - Booking approval and rejection.
 - Booking history and status tracking.
 - Booking reminders.
 - Waitlist management and notifications.
+- Booking check-in and check-out.
 
-### 5.5 Maintenance Management
+### 6.5 Maintenance Management
 - Maintenance request creation and management.
 - Approval and rejection workflow.
 - Automatic corrective work order creation.
@@ -141,7 +156,7 @@ The application follows a client-server architecture.
 - Maintenance history.
 - Equipment downtime tracking and analytics.
 
-### 5.6 Calibration Management
+### 6.6 Calibration Management
 - Equipment calibration overview.
 - Latest calibration and next due dates.
 - Calibration status tracking.
@@ -149,26 +164,26 @@ The application follows a client-server architecture.
 - Automatic calibration work orders.
 - Calibration completion records.
 
-### 5.7 Technician Task Management
+### 6.7 Technician Task Management
 - Technician directory.
 - Technician task assignment.
 - Technician workload overview.
 - Task status tracking.
 
-### 5.8 Document and Certificate Management
+### 6.8 Document and Certificate Management
 - Equipment-related document storage.
 - Certificate and manual management.
 - Document access through the application.
 
-### 5.9 Notification Management
+### 6.9 Notification Management
 - In-app notifications.
 - Notification preferences.
-- Real-time notification support.
-- Push notification integration.
-- Email and SMS notification services.
+- Real-time notification support using WebSocket.
+- Firebase Cloud Messaging integration.
+- Email and SMS notification service support.
 - Notification delivery and retry handling.
 
-### 5.10 Billing and Financial Management
+### 6.10 Billing and Financial Management
 - Department budget management.
 - Invoice creation and management.
 - Invoice PDF generation.
@@ -176,7 +191,7 @@ The application follows a client-server architecture.
 - Equipment cost overview.
 - Financial summary.
 
-### 5.11 Dashboard and Analytics
+### 6.11 Dashboard and Analytics
 - Institution dashboard.
 - Institution equipment analytics.
 - Manager dashboard.
@@ -184,7 +199,7 @@ The application follows a client-server architecture.
 - Equipment lifecycle information.
 - Resource utilization insights.
 
-### 5.12 Reports Management
+### 6.12 Reports Management
 - Report preview.
 - Department usage reports.
 - Maintenance reports.
@@ -192,11 +207,11 @@ The application follows a client-server architecture.
 - Resource-sharing reports.
 - Report export functionality.
 
-### 5.13 Resource Sharing
+### 6.13 Resource Sharing
 - Resource sharing between eligible users and departments.
 - Resource-sharing operations and management.
 
-## 6. User Roles
+## 7. User Roles
 
 The application supports role-based access for different categories of users:
 
@@ -209,7 +224,7 @@ The application supports role-based access for different categories of users:
 
 Each role receives access according to its responsibilities and authorization permissions.
 
-## 7. Booking Workflow
+## 8. Booking Workflow
 
 1. User logs into the application.
 2. User checks available laboratory equipment.
@@ -220,6 +235,7 @@ Each role receives access according to its responsibilities and authorization pe
 7. Authorized staff reviews the request.
 8. Request is approved or rejected.
 9. Equipment usage and booking status can be tracked.
+10. Eligible users can check in and check out according to booking rules.
 
 ### Booking Status
 
@@ -231,7 +247,7 @@ Each role receives access according to its responsibilities and authorization pe
 - `CANCELLED`
 - `NO_SHOW`
 
-## 8. Frontend Features and Pages
+## 9. Frontend Features and Pages
 
 The React frontend includes pages and components for:
 
@@ -253,7 +269,7 @@ The React frontend includes pages and components for:
 - Invoices and usage charges.
 - User profile and protected routes.
 
-## 9. Backend Modules
+## 10. Backend Modules
 
 The Spring Boot backend follows a modular package structure.
 
@@ -277,11 +293,11 @@ Major packages include:
 
 Each module uses controllers, services, repositories, DTOs, entities, and supporting configuration classes as required.
 
-## 10. Project Folder Structure
+## 11. Project Folder Structure
 
 ```text
 lab-resource-platform/
-│
+|
 ├── frontend/
 │   ├── public/
 │   ├── src/
@@ -289,16 +305,13 @@ lab-resource-platform/
 │   │   ├── components/
 │   │   ├── context/
 │   │   ├── pages/
-│   │   │   ├── notifications/
-│   │   │   ├── t9/
-│   │   │   └── t10/
 │   │   ├── services/
 │   │   ├── styles/
 │   │   ├── App.jsx
 │   │   └── main.jsx
 │   ├── package.json
 │   └── vite.config.js
-│
+|
 └── lab-resource-platform/
     ├── pom.xml
     └── src/
@@ -320,12 +333,12 @@ lab-resource-platform/
             │       ├── storage/
             │       ├── usage/
             │       └── user/
-            │
+            |
             └── resources/
                 └── application.properties
 ```
 
-## 11. Prerequisites
+## 12. Prerequisites
 
 Install the following software:
 
@@ -338,7 +351,7 @@ Install the following software:
 
 Optional integrations such as Redis, Elasticsearch, and Kafka require separate installation and configuration.
 
-## 12. Installation and Setup
+## 13. Installation and Setup
 
 ### Step 1: Clone the Repository
 
@@ -375,7 +388,9 @@ $env:DB_PASSWORD="your_database_password"
 $env:JWT_SECRET="your_long_random_jwt_secret"
 $env:GOOGLE_CLIENT_SECRET="your_google_client_secret"
 $env:MAIL_USERNAME="your_email"
-$env:MAIL_APP_PASSWORD="your_mail_app_password"
+$env:MAIL_PASSWORD="your_mail_password"
+$env:FRONTEND_URL="http://localhost:5173"
+$env:APP_TIME_ZONE="Asia/Kolkata"
 ```
 
 Run the Spring Boot application:
@@ -404,6 +419,12 @@ Install dependencies:
 npm install
 ```
 
+Create a `.env` file in the frontend directory and configure:
+
+```env
+VITE_API_BASE_URL=http://localhost:8080/api
+```
+
 Start the frontend:
 
 ```bash
@@ -418,7 +439,7 @@ http://localhost:5173
 
 Keep both frontend and backend applications running during development.
 
-## 13. Important Configuration
+## 14. Important Configuration
 
 | Configuration | Value |
 |---|---|
@@ -430,10 +451,13 @@ Keep both frontend and backend applications running during development.
 | Redis Port | 6379 |
 | Elasticsearch Port | 9200 |
 | Kafka Port | 9092 |
+| Application Time Zone | Asia/Kolkata |
 
-Database passwords, JWT secrets, OAuth credentials, and email credentials must be kept private. Never commit actual secrets to GitHub.
+Production configuration uses environment variables for database credentials, JWT secrets, OAuth credentials, email credentials, and frontend URLs.
 
-## 14. API Development
+Never commit actual `.env` files, passwords, API secrets, or private credentials to GitHub.
+
+## 15. API Development
 
 The backend provides REST APIs for:
 
@@ -451,7 +475,7 @@ The backend provides REST APIs for:
 
 Check the respective controller classes for exact endpoint paths, HTTP methods, request formats, and authorization requirements.
 
-## 15. Security
+## 16. Security
 
 The application uses Spring Security and JWT-based authentication.
 
@@ -462,14 +486,17 @@ Security features and objectives include:
 - Protected API endpoints.
 - Secure password handling.
 - Environment-based configuration of credentials.
+- CORS configuration.
+- HTTPS production endpoints.
 
-Production deployment should additionally use HTTPS, secure secret management, appropriate CORS settings, and database migration practices.
+Production deployment should additionally use secure secret management, appropriate CORS settings, and database migration practices.
 
-## 16. Testing and Build Commands
+## 17. Testing and Build Commands
 
 ### Frontend
 
 ```bash
+npm install
 npm run dev
 npm run build
 npm run lint
@@ -478,19 +505,31 @@ npm run lint
 ### Backend
 
 ```powershell
+.\mvnw.cmd clean compile
 .\mvnw.cmd clean package
 ```
 
 Postman can be used for API testing. Browser developer tools can be used for frontend debugging, and pgAdmin can be used for database verification.
 
-## 17. Development Milestones
+### Latest Build Verification
+
+| Component | Result |
+|---|---|
+| Frontend Vite Production Build | Successful |
+| Frontend Modules Transformed | 2,479 |
+| Backend Maven Compilation | Successful |
+| Backend Java Source Files Compiled | 285 |
+
+The latest recorded frontend and backend builds completed successfully on December 5, 2026.
+
+## 18. Development Milestones
 
 | Milestone | Work | Status |
 |---|---|---|
 | Milestone 1 | Core platform setup | Completed |
 | Milestone 2 | Authentication and resource management | Completed |
 | Milestone 3 | Maintenance, calibration, notifications, documents, dashboards, reports, billing and usage management | Completed |
-| Future Milestones | Further enhancements and deployment | Planned |
+| Milestone 4 | Testing, security, performance optimization, production setup and final integration | Completed |
 
 ### Milestone 3 Highlights
 
@@ -503,7 +542,61 @@ Postman can be used for API testing. Browser developer tools can be used for fro
 - Budget, invoice, and financial management.
 - Usage charges and cost overview.
 
-## 18. Future Enhancements
+### Milestone 4 – Week 7 & 8
+
+**Backend Tasks**
+
+| Task | Description | Status |
+|---|---|---|
+| T1 | Backend Testing & Validation | Completed |
+| T2 | Security & Performance Optimization | Completed |
+| T3 | Backend Deployment & Production Configuration | Completed |
+| T4 | API Documentation & Demo Data | Completed |
+
+**Frontend Tasks**
+
+| Task | Description | Status |
+|---|---|---|
+| T5 | Frontend Testing & Validation | Completed |
+| T6 | Frontend Optimization & UI Responsiveness | Completed |
+| T7 | Frontend Production Setup | Completed |
+| T8 | Final Integration & Deployment | Completed |
+
+### Milestone 4 Highlights
+
+- Backend testing and API validation.
+- Security and performance checks.
+- Protected API and authorization validation.
+- Production PostgreSQL and environment configuration.
+- Backend deployment with HTTPS.
+- Frontend production build and deployment.
+- Frontend-backend integration.
+- Final workflow and deployment verification.
+
+## 19. Production Deployment
+
+The application is deployed using:
+
+- **Frontend Hosting:** Vercel
+- **Backend Hosting:** Render
+- **Database:** PostgreSQL
+
+### Production URLs
+
+**Live Frontend:**  
+https://lab-resource-hub.vercel.app
+
+**Backend API:**  
+https://lab-resource-backendd.onrender.com/api
+
+**Backend Health Check:**  
+https://lab-resource-backendd.onrender.com/actuator/health
+
+Production environment variables are configured through the hosting providers. Actual credentials are not stored in the repository.
+
+Individual integrations and workflows should be verified in the live environment before being considered fully operational.
+
+## 20. Future Enhancements
 
 Possible future improvements include:
 
@@ -513,27 +606,16 @@ Possible future improvements include:
 - Improved cloud deployment.
 - Additional notification integrations.
 - Performance optimization and scalability improvements.
+- More automated testing and monitoring.
 
-## 19. Version Control
+## 21. Version Control
 
 Git and GitHub are used for source code management and milestone-wise development history.
 
 **Repository:**  
 https://github.com/springboardmentor903/Intelligent-Laboratory-Equipment-Sharing-and-Resource-Utilization-Optimization-Platform-Kunal
 
-### Recent Milestone 3 Commit
-
-```text
-4ee4ed6
-```
-
-Commit message:
-
-```text
-Complete Milestone 3 implementation
-```
-
-## 20. Author
+## 22. Author
 
 **Kunal Choudhary**
 

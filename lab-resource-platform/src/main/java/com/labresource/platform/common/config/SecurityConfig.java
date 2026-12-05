@@ -110,7 +110,9 @@ public class SecurityConfig {
 
         configuration.setAllowedOrigins(List.of(
                 "http://localhost:5173",
-                "https://lab-resource-platformm.vercel.app"
+                "https://lab-resource-platformm.vercel.app",
+                "https://lab-resource-platform.vercel.app",
+                "https://lab-resource-platfform-atjngcjqo.vercel.app"
         ));
 
         configuration.setAllowedMethods(List.of(

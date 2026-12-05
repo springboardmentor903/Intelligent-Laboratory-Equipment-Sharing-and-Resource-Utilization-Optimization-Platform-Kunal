@@ -1,4 +1,3 @@
-
 package com.labresource.platform;
 
 import com.labresource.platform.resource.entity.Resource;
@@ -6,51 +5,69 @@ import com.labresource.platform.resource.repository.ResourceRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class ResourceSearchService {
 
     private final ResourceRepository resourceRepository;
-    private final ResourceSearchRepository resourceSearchRepository;
 
-    public ResourceSearchService(
-            ResourceRepository resourceRepository,
-            ResourceSearchRepository resourceSearchRepository) {
+    public ResourceSearchService(ResourceRepository resourceRepository) {
         this.resourceRepository = resourceRepository;
-        this.resourceSearchRepository = resourceSearchRepository;
     }
 
-    public long syncResourcesToElasticsearch() {
-        List<Resource> resources = resourceRepository.findAll()
+    private List<Resource> getActiveResources() {
+        return resourceRepository.findAll()
                 .stream()
-                .filter(resource -> Boolean.TRUE.equals(resource.getIsActive()))
+                .filter(resource ->
+                        Boolean.TRUE.equals(resource.getIsActive()))
                 .toList();
+    }
 
-        List<ResourceSearchDocument> documents = resources.stream()
-                .map(resource -> new ResourceSearchDocument(
-                        String.valueOf(resource.getId()),
-                        resource.getName(),
-                        resource.getCategory(),
-                        resource.getDescription(),
-                        resource.getLocation(),
-                        resource.getStatus()
-                ))
-                .toList();
+    private ResourceSearchDocument toSearchDocument(Resource resource) {
+        return new ResourceSearchDocument(
+                String.valueOf(resource.getId()),
+                resource.getName(),
+                resource.getCategory(),
+                resource.getDescription(),
+                resource.getLocation(),
+                resource.getStatus()
+        );
+    }
 
-        resourceSearchRepository.saveAll(documents);
-
-        return documents.size();
+    public long countActiveResources() {
+        return getActiveResources().size();
     }
 
     public List<ResourceSearchDocument> searchByName(String name) {
-        return resourceSearchRepository.findByNameContaining(name);
+        return getActiveResources()
+                .stream()
+                .filter(resource ->
+                        resource.getName() != null &&
+                                resource.getName().toLowerCase()
+                                        .contains(name.trim().toLowerCase()))
+                .map(this::toSearchDocument)
+                .toList();
     }
 
     public List<ResourceSearchDocument> searchByCategory(String category) {
-        return resourceSearchRepository.findByCategory(category);
+        return getActiveResources()
+                .stream()
+                .filter(resource ->
+                        resource.getCategory() != null &&
+                                resource.getCategory().equalsIgnoreCase(category.trim()))
+                .map(this::toSearchDocument)
+                .toList();
     }
 
     public List<ResourceSearchDocument> searchByLocation(String location) {
-        return resourceSearchRepository.findByLocationContaining(location);
+        return getActiveResources()
+                .stream()
+                .filter(resource ->
+                        resource.getLocation() != null &&
+                                resource.getLocation().toLowerCase()
+                                        .contains(location.trim().toLowerCase()))
+                .map(this::toSearchDocument)
+                .toList();
     }
 }

@@ -1,4 +1,3 @@
-
 package com.labresource.platform;
 
 import org.springframework.http.ResponseEntity;
@@ -20,12 +19,12 @@ public class ResourceSearchController {
 
     @PostMapping("/sync")
     public ResponseEntity<Map<String, Object>> syncResources() {
-        long count =
-                resourceSearchService.syncResourcesToElasticsearch();
+
+        long count = resourceSearchService.countActiveResources();
 
         return ResponseEntity.ok(Map.of(
-                "message", "Resources synced to Elasticsearch",
-                "syncedCount", count
+                "message", "PostgreSQL search is active. No sync required.",
+                "activeResourceCount", count
         ));
     }
 

@@ -29,7 +29,8 @@ public class NotificationKafkaConsumer {
 
     @KafkaListener(
             topics = "lab-events",
-            groupId = "lab-resource-group"
+            groupId = "lab-resource-group",
+            autoStartup = "${app.kafka.listener.enabled:false}"
     )
     public void consumeNotification(String payload) {
 
